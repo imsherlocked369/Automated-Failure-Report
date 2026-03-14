@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-and-triage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[dev,llm]
+
+      - name: Run tests and capture artifacts
+        run: |
+          set -o pipefail
+          mkdir -p artifacts
+          pytest -q --junitxml=artifacts/junit.xml 2>&1 | tee artifacts/test.log
+
+      - name: Generate failure report
+        if: ${{ always() }}
+        env:
+          LLM_PROVIDER: groq
+          LLM_MODEL: openai/gpt-oss-20b
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          ci-reporter triage \
+            --logs artifacts/test.log \
+            --junit artifacts/junit.xml \
+            --out artifacts/report
+
+      - name: Upload artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-report
+          path: artifacts/

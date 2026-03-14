@@ -1,0 +1,46 @@
+============================= test session starts =============================
+platform linux -- Python 3.11.9, pytest-8.2.0
+rootdir: /home/runner/work/app/app
+plugins: anyio-4.3.0
+collected 3 items
+
+tests/test_auth.py F
+tests/test_orders.py F
+tests/test_health.py .
+
+=================================== FAILURES ===================================
+
+______________________________ test_user_login _________________________________
+
+    def test_user_login():
+        token = login_user("demo", "wrong-password")
+>       assert token is not None, "Expected token to be present"
+E       AssertionError: Expected token to be present
+
+tests/test_auth.py:12: AssertionError
+----------------------------- Captured stdout call -----------------------------
+INFO auth.service: validating credentials for demo
+ERROR auth.service: token parser returned None
+
+____________________________ test_create_order _________________________________
+
+    def test_create_order():
+        response = create_order({"item": "book"})
+>       assert response.status_code == 201
+E       assert 500 == 201
+
+tests/test_orders.py:21: AssertionError
+----------------------------- Captured stdout call -----------------------------
+INFO orders.service: creating order
+ERROR orders.service: database transaction failed
+Traceback (most recent call last):
+  File "/app/orders/service.py", line 84, in create_order
+    conn.commit()
+  File "/usr/local/lib/python3.11/site-packages/db.py", line 56, in commit
+    raise RuntimeError("transaction aborted")
+RuntimeError: transaction aborted
+
+=========================== short test summary info ============================
+FAILED tests/test_auth.py::test_user_login - AssertionError: Expected token to be present
+FAILED tests/test_orders.py::test_create_order - assert 500 == 201
+========================= 2 failed, 1 passed in 0.16s =========================
